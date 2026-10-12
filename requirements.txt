@@ -1,0 +1,6 @@
+fastapi
+langchain
+langgraph
+pydantic
+python-dotenv
+uvicorn
