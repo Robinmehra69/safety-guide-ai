@@ -18,3 +18,16 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Test and build artifacts
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Local databases
+chroma_db/
+
+# Secrets
+.env.*
+!.env.example

@@ -1,20 +1,51 @@
-from google import genai
-from dotenv import load_dotenv
+
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
 
-load_dotenv()
+from rag.retrieval import retrieve_context
 
-api_key = os.getenv("OPENAI_API_KEY")
+# Load environment variables from the project root
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(ENV_PATH)
 
-if not api_key:
-    raise ValueError("no api key check it bhidu")
 
-Client = genai.Client(api_key = api_key)
+def get_chatbot_response(user_input: str):
+    api_key = os.getenv("GEMINI_API_KEY")
 
-def get_chatbot_response(user_input: str) -> str:
-    response = Client.models.generate_content(
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY not found in .env")
+
+    # Initialize Gemini
+    llm = ChatGoogleGenerativeAI(
         model="gemini-2.5-flash",
-        contents=user_input
+        google_api_key=api_key,
+        temperature=0
     )
 
-    return response.text
+    # Retrieve relevant policy chunks
+    documents = retrieve_context(user_input)
+
+    context = "\n\n".join(
+        document.page_content for document in documents
+    )
+
+    # Ask Gemini to answer using the retrieved context
+    prompt = f"""
+You are an Enterprise Access and Security Assistant.
+
+Answer the user's question using the policy context below.
+If the context does not contain enough information, clearly say so.
+Never invent security policies or claim that access has been approved.
+
+Policy context:
+{context}
+
+User question:
+{user_input}
+"""
+
+    response = llm.invoke(prompt)
+
+    return response.content
